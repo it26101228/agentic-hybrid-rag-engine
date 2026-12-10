@@ -3,19 +3,20 @@ from pathlib import Path
 
 from smolagents import tool
 
-# 1. Connect src/agent/tools.py to src/ingestion and src/retrieval
+# 1. Connect src/agent/tools.py to project root, src/ingestion, and src/retrieval
 SRC_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = SRC_DIR.parent
 INGESTION_DIR = SRC_DIR / "ingestion"
 RETRIEVAL_DIR = SRC_DIR / "retrieval"
 POLICY_FILE = PROJECT_ROOT / "data" / "shop_policies.txt"
 
-for folder in (INGESTION_DIR, RETRIEVAL_DIR):
+for folder in (PROJECT_ROOT, INGESTION_DIR, RETRIEVAL_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
 from loader import load_and_chunk_file  # type: ignore  # noqa: I001
 from hybrid_retriever import retrieve_hybrid_chunks  # type: ignore
+from src.database.db_manager import get_connection, get_product, init_db
 
 
 @tool
@@ -24,17 +25,20 @@ def get_item_price(item_name: str) -> str:
     Looks up the base price of an electronic item in the shop inventory in LKR.
 
     Args:
-        item_name: The name of the item to look up (e.g., 'laptop', 'monitor', 'mouse').
+        item_name: The name or SKU of the item to look up (e.g., 'laptop', 'monitor', 'mouse', 'MOU-001').
     """
-    prices = {
-        "laptop": 250000.0,
-        "monitor": 75000.0,
-        "mouse": 3500.0,
-    }
-    clean_name = item_name.strip().lower()
-    if clean_name not in prices:
+    conn = get_connection()
+    try:
+        # Ensure products table exists before querying (prevents crash on a fresh DB)
+        init_db(conn)
+        product = get_product(conn, item_name)
+    finally:
+        # Always close SQLite connection to avoid Windows file locks / resource leaks
+        conn.close()
+
+    if product is None:
         return f"Error: '{item_name}' is not in the shop inventory. Do NOT guess or invent a price."
-    return str(prices[clean_name])
+    return str(product["price_lkr"])
 
 
 @tool
@@ -94,7 +98,13 @@ def search_shop_policies(query: str) -> str:
 
 
 if __name__ == "__main__":
-    print("=== TEST 1: HYBRID KEYWORD + MEANING (Laptop Warranty) ===")
+    print("=== TEST 0: SQLITE INVENTORY LOOKUP ===")
+    print("mouse ->", get_item_price("mouse"))
+    print("monitor ->", get_item_price("monitor"))
+    print("laptop ->", get_item_price("laptop"))
+    print("playstation ->", get_item_price("playstation"))
+
+    print("\n=== TEST 1: HYBRID KEYWORD + MEANING (Laptop Warranty) ===")
     print(search_shop_policies("laptop warranty years motherboard"))
 
     print("\n=== TEST 2: HYBRID MEANING RESCUE (Zero Exact Keywords!) ===")

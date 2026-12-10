@@ -218,5 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Local SQLite database (recreated via src/database/db_manager.py)
+data/*.db
 
-.env
+# Local personal planning & IDE files (keep off public repo)
+GEMINI.md
+6_week_applied_ai_architect_master_plan.md
+.antigravityignore
