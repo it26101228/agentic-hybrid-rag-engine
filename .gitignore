@@ -225,3 +225,6 @@ data/*.db
 GEMINI.md
 6_week_applied_ai_architect_master_plan.md
 .antigravityignore
+02_LIVE_CODEBASE_SNAPSHOT.txt
+# Local persistent Qdrant vector store
+data/qdrant_db/

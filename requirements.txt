@@ -1,5 +1,7 @@
-﻿smolagents
+smolagents
 huggingface_hub
 openai
 fastembed
 python-dotenv
+pydantic
+qdrant-client==1.20.1
