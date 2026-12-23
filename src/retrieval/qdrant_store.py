@@ -13,8 +13,8 @@ for folder in (PROJECT_ROOT, RETRIEVAL_DIR, INGESTION_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-from loader import load_and_chunk_file  # type: ignore  # noqa: E402
-from vector_search import EMBEDDER  # type: ignore  # noqa: E402
+from loader import load_and_chunk_file  # type: ignore
+from vector_search import EMBEDDER  # type: ignore
 
 # 2. Core constants (reusable defaults)
 DEFAULT_QDRANT_PATH = PROJECT_ROOT / "data" / "qdrant_db"
@@ -89,7 +89,7 @@ def search_qdrant(
     if top_k <= 0:
         raise ValueError("Error: top_k must be greater than 0.")
 
-    query_vec = [vec.tolist() for vec in EMBEDDER.embed([query.strip()])][0]
+    query_vec = next(iter(EMBEDDER.embed([query.strip()]))).tolist()
 
     hits = client.query_points(
         collection_name=collection_name,
@@ -130,4 +130,3 @@ if __name__ == "__main__":
         print("Pizza matches:", len(pizza_hits), "(Expected: 0)")
     finally:
         client.close()
-    pass
