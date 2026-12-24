@@ -70,7 +70,6 @@ def sync_chunks_to_qdrant(
 
     client.upsert(collection_name=collection_name, points=points)
     return len(points)
-    raise NotImplementedError("Fill in sync_chunks_to_qdrant")
 
 
 def search_qdrant(
