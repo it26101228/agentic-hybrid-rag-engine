@@ -15,8 +15,13 @@ for folder in (RETRIEVAL_DIR, INGESTION_DIR):
         sys.path.insert(0, str(folder))
 
 from loader import load_and_chunk_file
+from qdrant_store import (
+    DEFAULT_COLLECTION_NAME,
+    get_qdrant_client,
+    search_qdrant,
+    sync_chunks_to_qdrant,
+)
 from retriever import retrieve_top_chunks
-from vector_search import retrieve_semantic_chunks
 
 
 def retrieve_hybrid_chunks(
@@ -38,9 +43,23 @@ def retrieve_hybrid_chunks(
 
     # Ask both detectives to score all candidate chunks
     kw_results = retrieve_top_chunks(query=query, chunks=chunks, top_k=len(chunks))
-    sem_results = retrieve_semantic_chunks(
-        query=query, chunks=chunks, top_k=len(chunks), min_score=0.58
-    )
+    client = get_qdrant_client()
+    try:
+        if not client.collection_exists(collection_name=DEFAULT_COLLECTION_NAME):
+            sync_chunks_to_qdrant(
+                client=client,
+                chunks=chunks,
+                collection_name=DEFAULT_COLLECTION_NAME,
+            )
+        sem_results = search_qdrant(
+            client=client,
+            query=query,
+            collection_name=DEFAULT_COLLECTION_NAME,
+            top_k=len(chunks),
+            min_score=0.58,
+        )
+    finally:
+        client.close()
 
     # Deduplicate and merge using chunk_id as the unique key
     merged_by_id: dict[int, dict] = {}
