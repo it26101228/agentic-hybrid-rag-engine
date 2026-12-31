@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+
 from smolagents import OpenAIServerModel, ToolCallingAgent
 from smolagents.models import (
     ChatMessage,
@@ -16,9 +17,9 @@ if str(AGENT_DIR) not in sys.path:
     sys.path.insert(0, str(AGENT_DIR))
 
 from tools import (
-    get_item_price,
     calculate_final_price,
     check_approval_status,
+    get_item_price,
     search_shop_policies,
 )
 
@@ -52,13 +53,13 @@ class GroqSafeModel(OpenAIServerModel):
                 notes.append(content.strip())
         return "\n".join(notes) if notes else "Item or policy is unavailable in store records."
 
-    def generate(self, messages, **kwargs):
+    def generate(self, messages, **kwargs):  # type: ignore[override]
         if kwargs.get("tools_to_call_from"):
             kwargs["tool_choice"] = "auto"
 
         try:
             msg = super().generate(messages, **kwargs)
-        except Exception:
+        except Exception:  # noqa: BLE001
             fallback_text = self._extract_observations(messages)
             return ChatMessage(
                 role=MessageRole.ASSISTANT,
@@ -77,12 +78,12 @@ class GroqSafeModel(OpenAIServerModel):
 
         if not msg.tool_calls:
             answer_text = msg.content
-            if not answer_text and getattr(msg, "raw", None):
-                try:
-                    raw_msg = msg.raw.choices[0].message
+            raw = getattr(msg, "raw", None)
+            if not answer_text and raw is not None:
+                choices = getattr(raw, "choices", None)
+                if choices:
+                    raw_msg = getattr(choices[0], "message", None)
                     answer_text = getattr(raw_msg, "reasoning", None)
-                except Exception:
-                    answer_text = None
 
             if not answer_text:
                 answer_text = self._extract_observations(messages)
@@ -101,19 +102,23 @@ class GroqSafeModel(OpenAIServerModel):
         return msg
 
 
-def build_shop_agent() -> ToolCallingAgent:
+def build_shop_agent(api_key: str | None = None) -> ToolCallingAgent:
     """Builds and returns the 4-tool Agentic RAG shop assistant."""
-    load_env_file()
-    api_key = os.environ.get("GROQ_API_KEY")
-    if not api_key:
-        raise ValueError("Error: GROQ_API_KEY is missing! Check your .env file.")
+    resolved_key = (api_key or "").strip()
+    if not resolved_key:
+        load_env_file()
+        resolved_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not resolved_key:
+        raise ValueError(
+            "Error: GROQ_API_KEY is missing! Provide X-Groq-Api-Key or set .env."
+        )
 
     model = GroqSafeModel(
         model_id="openai/gpt-oss-20b",
         api_base="https://api.groq.com/openai/v1",
-        api_key=api_key,
+        api_key=resolved_key,
     )
-
+    
     agent = ToolCallingAgent(
         tools=[
             get_item_price,
