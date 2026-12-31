@@ -109,7 +109,7 @@ if __name__ == "__main__":
 
     cards = load_and_chunk_file(file_path=policy_file, chunk_size=25, overlap=5)
 
-    # Test 1: Exact Keyword + Meaning Match (Both Detectives Team Up!)
+    # Test 1: Exact Keyword + Meaning Match (Both Detectives Team Up!
     q1 = "Anuradhapura outstation delivery cost"
     print(f"=== TEST 1: HYBRID EXACT + MEANING ('{q1}') ===")
     for m in retrieve_hybrid_chunks(query=q1, chunks=cards, top_k=2):
