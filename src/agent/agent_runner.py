@@ -59,7 +59,20 @@ class GroqSafeModel(OpenAIServerModel):
 
         try:
             msg = super().generate(messages, **kwargs)
-        except Exception:  # noqa: BLE001
+        except Exception as exc:
+            err_text = str(exc).lower()
+            if any(
+                marker in err_text
+                for marker in (
+                    "401",
+                    "invalid api key",
+                    "invalid_api_key",
+                    "429",
+                    "rate limit",
+                    "rate_limit",
+                )
+            ):
+                raise
             fallback_text = self._extract_observations(messages)
             return ChatMessage(
                 role=MessageRole.ASSISTANT,
