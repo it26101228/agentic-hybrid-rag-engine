@@ -2,9 +2,10 @@ import os
 import sys
 from pathlib import Path
 
-# 1. Silence Windows Hugging Face symlink warning & lock cache to D: drive
-os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-os.environ["HF_HOME"] = "D:/AI_Vault/huggingface_cache"
+# 1. Silence Windows Hugging Face symlink warning & lock cache to D: drive (Windows only)
+if os.name == "nt":
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    os.environ.setdefault("HF_HOME", "D:/AI_Vault/huggingface_cache")
 
 # 2. Connect src/retrieval and src/ingestion to sys.path
 RETRIEVAL_DIR = Path(__file__).resolve().parent
@@ -52,12 +53,11 @@ def retrieve_hybrid_chunks(
                 collection_name=DEFAULT_COLLECTION_NAME,
             )
         sem_results = search_qdrant(
-            client=client,
-            query=query,
-            collection_name=DEFAULT_COLLECTION_NAME,
-            top_k=len(chunks),
-            min_score=0.58,
-        )
+         client=client,
+         query=query,
+         collection_name=DEFAULT_COLLECTION_NAME,
+         top_k=len(chunks),
+     )
     finally:
         client.close()
 
@@ -94,7 +94,7 @@ def retrieve_hybrid_chunks(
         sem_score = card["semantic_score"]
         hybrid_score = round((0.5 * kw_norm) + (0.5 * sem_score), 4)
 
-        if hybrid_score >= 0.20:
+        if hybrid_score >= 0.15:
             card["hybrid_score"] = hybrid_score
             card["score"] = hybrid_score
             final_cards.append(card)
