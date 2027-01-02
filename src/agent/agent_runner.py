@@ -127,7 +127,7 @@ def build_shop_agent(api_key: str | None = None) -> ToolCallingAgent:
         )
 
     model = GroqSafeModel(
-        model_id="openai/gpt-oss-20b",
+        model_id="openai/gpt-oss-120b",
         api_base="https://api.groq.com/openai/v1",
         api_key=resolved_key,
     )
