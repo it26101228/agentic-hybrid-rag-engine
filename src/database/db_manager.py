@@ -1,6 +1,7 @@
-from pathlib import Path
+import os
 import sqlite3
 import sys
+from pathlib import Path
 from typing import Any
 
 # Resolve D:\AI_Vault\agentic-hybrid-rag-engine cleanly regardless of where script runs
@@ -11,7 +12,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.database.schemas import ProductSchema
 
-DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "tech_vault.db"
+DEFAULT_DB_PATH = (
+    Path("/tmp/tech_vault.db")
+    if os.getenv("VERCEL")
+    else PROJECT_ROOT / "data" / "tech_vault.db"
+)
 
 
 def get_connection(db_path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:

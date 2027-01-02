@@ -1,0 +1,9 @@
+smolagents
+huggingface_hub
+openai
+fastembed
+python-dotenv
+pydantic
+qdrant-client==1.20.1
+fastapi==0.170.9
+uvicorn==0.58.0
